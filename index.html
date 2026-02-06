@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joc de Gèneres: Masculí o Femení?</title>
+    <style>
+        /* Estils visuals (CSS) */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #555;
+            margin-bottom: 30px;
+        }
+
+        /* Contenidor de les caixes de destinació */
+        .drop-container {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .drop-zone {
+            width: 250px;
+            height: 300px;
+            border: 3px dashed #aaa;
+            border-radius: 15px;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone h2 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #eee;
+            width: 100%;
+            padding-bottom: 10px;
+        }
+
+        .drop-zone.masculi { border-color: #3498db; }
+        .drop-zone.femeni { border-color: #e91e63; }
+        
+        /* Efecte quan s'arrossega per sobre */
+        .drop-zone.drag-over {
+            background-color: #e8f4f8;
+            transform: scale(1.05);
+            border-style: solid;
+        }
+
+        /* Llistat de noms (Banc de paraules) */
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            max-width: 800px;
+            min-height: 100px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .draggable-item {
+            padding: 10px 20px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 5px;
+            cursor: grab;
+            font-size: 1.2rem;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        /* Missatges de feedback */
+        #feedback-area {
+            margin-top: 20px;
+            height: 50px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .success { color: #27ae60; }
+        .error { color: #c0392b; }
+
+    </style>
+</head>
+<body>
+
+    <h1>Classifica els Noms</h1>
+    <p>Arrossega cada paraula a la capsa correcta (Masculí o Femení).</p>
+
+    <div id="feedback-area"></div>
+
+    <div class="drop-container">
+        <div class="drop-zone masculi" id="masc-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <h2 style="color:#3498db;">Masculí</h2>
+        </div>
+
+        <div class="drop-zone femeni" id="fem-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <h2 style="color:#e91e63;">Femení</h2>
+        </div>
+    </div>
+
+    <h3>Llistat de Paraules:</h3>
+    <div class="word-bank" id="word-bank">
+        </div>
+
+    <script>
+        // CONFIGURACIÓ: Aquí pots canviar les paraules
+        // 'm' per masculí, 'f' per femení
+        const words = [
+            { text: "Llibre", gender: "m" },
+            { text: "Casa", gender: "f" },
+            { text: "Arbre", gender: "m" },
+            { text: "Taula", gender: "f" },
+            { text: "Sol", gender: "m" },
+            { text: "Lluna", gender: "f" },
+            { text: "Paper", gender: "m" },
+            { text: "Finestra", gender: "f" },
+            { text: "Ordinador", gender: "m" },
+            { text: "Cadira", gender: "f" }
+        ];
+
+        const wordBank = document.getElementById('word-bank');
+        const feedbackArea = document.getElementById('feedback-area');
+
+        // Barrejar les paraules aleatòriament
+        words.sort(() => Math.random() - 0.5);
+
+        // Crear els elements HTML per a cada paraula
+        words.forEach(word => {
+            const el = document.createElement('div');
+            el.classList.add('draggable-item');
+            el.innerText = word.text;
+            el.setAttribute('draggable', 'true');
+            el.setAttribute('data-gender', word.gender);
+            el.id = 'word-' + word.text;
+            
+            // Esdeveniment quan comença a arrossegar
+            el.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData("text", e.target.id);
+                e.dataTransfer.setData("gender", word.gender);
+                feedbackArea.innerText = ""; // Netejar missatges anteriors
+            });
+
+            wordBank.appendChild(el);
+        });
+
+        // Permetre deixar anar l'element
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('drag-over');
+        }
+
+        // Treure l'estil visual quan surt de la zona sense deixar anar
+        const zones = document.querySelectorAll('.drop-zone');
+        zones.forEach(zone => {
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drag-over');
+            });
+        });
+
+        // Funció principal quan es deixa anar la paraula
+        function drop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drag-over');
+
+            const wordId = ev.dataTransfer.getData("text");
+            const wordGender = ev.dataTransfer.getData("gender");
+            const draggedElement = document.getElementById(wordId);
+            
+            // Determinar on estem deixant anar
+            const zoneId = ev.currentTarget.id;
+            const targetGender = zoneId === 'masc-zone' ? 'm' : 'f';
+
+            // Comprovació lògica
+            if (wordGender === targetGender) {
+                // CORRECTE
+                ev.currentTarget.appendChild(draggedElement);
+                draggedElement.setAttribute('draggable', 'false'); // Ja no es pot moure
+                draggedElement.style.backgroundColor = (targetGender === 'm') ? '#3498db' : '#e91e63';
+                draggedElement.style.cursor = 'default';
+                
+                feedbackArea.innerText = "Correcte! Molt bé.";
+                feedbackArea.className = "success";
+            } else {
+                // INCORRECTE
+                const correctText = (wordGender === 'm') ? "Masculí" : "Femení";
+                const wordText = draggedElement.innerText;
+                
+                feedbackArea.innerText = `Incorrecte! "${wordText}" és ${correctText}.`;
+                feedbackArea.className = "error";
+            }
+        }
+    </script>
+</body>
+</html>
